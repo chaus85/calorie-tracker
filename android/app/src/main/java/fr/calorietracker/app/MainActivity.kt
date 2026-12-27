@@ -77,33 +77,135 @@ class MainActivity:ComponentActivity(){
  LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   item{Spacer(Modifier.height(8.dp));Text("NUTRI / DAILY",color=Lime,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text(listOf("Ton carnet alimentaire","Ton historique","Tes tendances","Tes données, à toi.")[tab],fontSize=28.sp,fontWeight=FontWeight.ExtraBold);Text(LocalDate.now().let{it.dayOfWeek.getDisplayName(TextStyle.FULL,Locale.FRENCH)+" "+it.dayOfMonth+" "+it.month.getDisplayName(TextStyle.FULL,Locale.FRENCH)},color=Muted)}
   when(tab){
-   0->{
-    item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)){Column(Modifier.fillMaxWidth().padding(20.dp)){Text("CONSOMMÉ AUJOURD’HUI",color=Muted,fontSize=11.sp,letterSpacing=1.3.sp);Row(verticalAlignment=Alignment.Bottom){Text(todayKcal.toString(),color=Lime,fontSize=46.sp,fontWeight=FontWeight.ExtraBold);Text(" kcal",color=Muted,modifier=Modifier.padding(bottom=9.dp))};Text(if(goal-todayKcal>=0)(goal-todayKcal).toString()+" kcal restantes" else (todayKcal-goal).toString()+" kcal au-dessus de l’objectif",color=Lime,fontWeight=FontWeight.SemiBold);LinearProgressIndicator(progress={(todayKcal.toFloat()/goal.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().padding(vertical=13.dp).height(8.dp),color=Lime,trackColor=Color(0xFF354137));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Objectif",color=Muted);Text(goal.toString()+" kcal",fontWeight=FontWeight.Bold)}}}}
-    item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Macro("Protéines",protein,Color(0xFF83D8C2),Modifier.weight(1f));Macro("Glucides",carbs,Color(0xFFF3C66B),Modifier.weight(1f));Macro("Lipides",fat,Color(0xFFC5A6F7),Modifier.weight(1f))}}
-    item{var goalText by remember(goal){mutableStateOf(goal.toString())};Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(14.dp)){Text("OBJECTIF QUOTIDIEN",fontWeight=FontWeight.Bold,color=Muted,fontSize=11.sp);Row(verticalAlignment=Alignment.CenterVertically){OutlinedTextField(goalText,{goalText=it.filter(Char::isDigit)},modifier=Modifier.weight(1f),singleLine=true,label={Text("Calories / jour")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number));Spacer(Modifier.width(8.dp));Button(onClick={setGoal(goalText.toIntOrNull()?.coerceIn(500,15000)?:goal)},colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("OK")}}}}}
-    item{SectionTitle("Repas de la journée",todayEntries.size.toString()+" aliment(s)")}
-    if(todayEntries.isEmpty())item{EmptyCard("🍽️","Ton journal est vide","Ajoute un aliment avec le bouton +")}
-    Meals.forEach{meal->val group=todayEntries.filter{it.meal==meal};if(group.isNotEmpty()){item{Text(meal+" · "+group.sumOf{it.kcal}+" kcal",color=Lime,fontWeight=FontWeight.Bold)};items(group,key={it.id}){e->FoodRow(e){remove(e)}}}}
-    item{SectionTitle("Recherche de produits","Open Food Facts")}
-    item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Row(verticalAlignment=Alignment.CenterVertically){OutlinedTextField(search,{search=it},modifier=Modifier.weight(1f),singleLine=true,label={Text("Nom, marque ou produit")});Spacer(Modifier.width(6.dp));Button(enabled=!searching&&search.isNotBlank(),onClick={searching=true;searchError="";scope.launch{try{results=searchOpenFoodFacts(search)}catch(e:Exception){searchError="Recherche impossible. Vérifie ta connexion."}finally{searching=false}}},colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("Chercher")}};if(searching)LinearProgressIndicator(Modifier.fillMaxWidth());if(searchError.isNotEmpty())Text(searchError,color=Color(0xFFFFB4AB));Text("Valeurs nutritionnelles déclarées pour 100 g.",color=Muted,fontSize=11.sp)}}}
-    items(results){p->ProductCard(p,add,today)}
+   0 -> {
+    item {
+     Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) {
+      Column(Modifier.fillMaxWidth().padding(20.dp)) {
+       Text("CONSOMMÉ AUJOURD’HUI",color=Muted,fontSize=11.sp,letterSpacing=1.3.sp)
+       Row(verticalAlignment=Alignment.Bottom) {
+        Text(todayKcal.toString(),color=Lime,fontSize=46.sp,fontWeight=FontWeight.ExtraBold)
+        Text(" kcal",color=Muted,modifier=Modifier.padding(bottom=9.dp))
+       }
+       Text(if(goal-todayKcal>=0) "${goal-todayKcal} kcal restantes" else "${todayKcal-goal} kcal au-dessus de l’objectif",color=Lime,fontWeight=FontWeight.SemiBold)
+       LinearProgressIndicator(progress={(todayKcal.toFloat()/goal.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().padding(vertical=13.dp).height(8.dp),color=Lime,trackColor=Color(0xFF354137))
+       Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+        Text("Objectif",color=Muted); Text(goal.toString()+" kcal",fontWeight=FontWeight.Bold)
+       }
+      }
+     }
+    }
+    item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     Macro("Protéines",protein,Color(0xFF83D8C2),Modifier.weight(1f))
+     Macro("Glucides",carbs,Color(0xFFF3C66B),Modifier.weight(1f))
+     Macro("Lipides",fat,Color(0xFFC5A6F7),Modifier.weight(1f))
+    } }
+    item {
+     var goalText by remember(goal) { mutableStateOf(goal.toString()) }
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+      Column(Modifier.padding(14.dp)) {
+       Text("OBJECTIF QUOTIDIEN",fontWeight=FontWeight.Bold,color=Muted,fontSize=11.sp)
+       Row(verticalAlignment=Alignment.CenterVertically) {
+        OutlinedTextField(goalText,{goalText=it.filter(Char::isDigit)},modifier=Modifier.weight(1f),singleLine=true,label={Text("Calories / jour")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+        Spacer(Modifier.width(8.dp))
+        Button(onClick={setGoal(goalText.toIntOrNull()?.coerceIn(500,15000)?:goal)},colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("OK")}
+       }
+      }
+     }
+    }
+    item { SectionTitle("Repas de la journée",todayEntries.size.toString()+" aliment(s)") }
+    if(todayEntries.isEmpty()) item { EmptyCard("🍽️","Ton journal est vide","Ajoute un aliment avec le bouton +") }
+    Meals.forEach { meal ->
+     val group=todayEntries.filter{it.meal==meal}
+     if(group.isNotEmpty()) {
+      item { Text(meal+" · "+group.sumOf{it.kcal}+" kcal",color=Lime,fontWeight=FontWeight.Bold) }
+      items(group,key={it.id}) { entry -> FoodRow(entry){remove(entry)} }
+     }
+    }
+    item { SectionTitle("Recherche de produits","Open Food Facts") }
+    item {
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+      Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+       Row(verticalAlignment=Alignment.CenterVertically) {
+        OutlinedTextField(search,{search=it},modifier=Modifier.weight(1f),singleLine=true,label={Text("Nom, marque ou produit")})
+        Spacer(Modifier.width(6.dp))
+        Button(enabled=!searching&&search.isNotBlank(),onClick={
+         searching=true;searchError=""
+         scope.launch { try { results=searchOpenFoodFacts(search) } catch(e:Exception) { searchError="Recherche impossible. Vérifie ta connexion." } finally { searching=false } }
+        },colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("Chercher")}
+       }
+       if(searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+       if(searchError.isNotEmpty()) Text(searchError,color=Color(0xFFFFB4AB))
+       Text("Valeurs nutritionnelles déclarées pour 100 g.",color=Muted,fontSize=11.sp)
+      }
+     }
+    }
+    items(results) { product -> ProductCard(product,add,today) }
    }
-   1->{
-    item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Text("CHOISIR UNE DATE",color=Muted,fontWeight=FontWeight.Bold,fontSize=11.sp);OutlinedTextField(historyDate,{historyDate=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Date (AAAA-MM-JJ)")});Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={historyDate=LocalDate.now().minusDays(1).toString()}){Text("Hier")};OutlinedButton(onClick={historyDate=today}){Text("Aujourd’hui")}}}}
-    val selected=all.filter{it.date==historyDate};val sum=selected.sumOf{it.kcal}
-    item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){StatCard("Calories",sum.toString()+" kcal",Modifier.weight(1f));StatCard("Aliments",selected.size.toString(),Modifier.weight(1f))}}
-    if(selected.isEmpty())item{EmptyCard("📅","Aucune entrée","Aucun aliment enregistré pour cette date.")} else items(selected,key={it.id}){e->FoodRow(e){remove(e)}}
+   1 -> {
+    item {
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+      Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+       Text("CHOISIR UNE DATE",color=Muted,fontWeight=FontWeight.Bold,fontSize=11.sp)
+       OutlinedTextField(historyDate,{historyDate=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Date (AAAA-MM-JJ)")})
+       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick={historyDate=LocalDate.now().minusDays(1).toString()}){Text("Hier")}
+        OutlinedButton(onClick={historyDate=today}){Text("Aujourd’hui")}
+       }
+      }
+     }
+    }
+    val selected=all.filter{it.date==historyDate}
+    val sum=selected.sumOf{it.kcal}
+    item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     StatCard("Calories",sum.toString()+" kcal",Modifier.weight(1f))
+     StatCard("Aliments",selected.size.toString(),Modifier.weight(1f))
+    } }
+    if(selected.isEmpty()) item { EmptyCard("📅","Aucune entrée","Aucun aliment enregistré pour cette date.") }
+    else items(selected,key={it.id}) { entry -> FoodRow(entry){remove(entry)} }
    }
-   2->{
+   2 -> {
     val last=(6 downTo 0).map{LocalDate.now().minusDays(it.toLong())}
     val vals=last.map{it to (days[it.toString()]?:0)}
-    val active=vals.filter{it.second>0};val average=if(active.isEmpty())0 else active.sumOf{it.second}/active.size
-    item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){StatCard("Moyenne / jour",average.toString()+" kcal",Modifier.weight(1f));StatCard("Jours suivis",active.size.toString(),Modifier.weight(1f))}}
-    item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){Text("7 DERNIERS JOURS",color=Muted,fontWeight=FontWeight.Bold,fontSize=11.sp);vals.forEach{(date,value)->Column(verticalArrangement=Arrangement.spacedBy(5.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT,Locale.FRENCH)+" "+date.dayOfMonth,color=Muted);Text(value.toString()+" kcal",fontWeight=FontWeight.Bold)};LinearProgressIndicator(progress={(value.toFloat()/goal.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(8.dp),color=Color(0xFF83D8C2),trackColor=Color(0xFF354137))}}}}}
-    item{Text("Objectif : "+goal+" kcal par jour",color=Muted)}
+    val active=vals.filter{it.second>0}
+    val average=if(active.isEmpty()) 0 else active.sumOf{it.second}/active.size
+    item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     StatCard("Moyenne / jour",average.toString()+" kcal",Modifier.weight(1f))
+     StatCard("Jours suivis",active.size.toString(),Modifier.weight(1f))
+    } }
+    item {
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+      Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+       Text("7 DERNIERS JOURS",color=Muted,fontWeight=FontWeight.Bold,fontSize=11.sp)
+       vals.forEach { (date,value) ->
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+          Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT,Locale.FRENCH)+" "+date.dayOfMonth,color=Muted)
+          Text(value.toString()+" kcal",fontWeight=FontWeight.Bold)
+         }
+         LinearProgressIndicator(progress={(value.toFloat()/goal.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(8.dp),color=Color(0xFF83D8C2),trackColor=Color(0xFF354137))
+        }
+       }
+      }
+     }
+    }
+    item { Text("Objectif : "+goal+" kcal par jour",color=Muted) }
    }
-   else->{
-    item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Text("EXPORT COMPLET",fontWeight=FontWeight.Bold,color=Lime);Text("Partage ton carnet alimentaire en CSV pour un tableur ou en texte pour l’archiver.",color=Muted);Button(onClick={shareExport(context,all,goal,true)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Icon(Icons.Rounded.TableChart,null);Spacer(Modifier.width(8.dp));Text("Exporter en CSV")};OutlinedButton(onClick={shareExport(context,all,goal,false)},modifier=Modifier.fillMaxWidth()){Icon(Icons.Rounded.Description,null);Spacer(Modifier.width(8.dp));Text("Exporter en TXT")};Text(all.size.toString()+" entrées · "+days.size+" journées · données stockées localement",color=Muted,fontSize=12.sp)}}}
+   else -> {
+    item {
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+      Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+       Text("EXPORT COMPLET",fontWeight=FontWeight.Bold,color=Lime)
+       Text("Partage ton carnet alimentaire en CSV pour un tableur ou en texte pour l’archiver.",color=Muted)
+       Button(onClick={shareExport(context,all,goal,true)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)) {
+        Icon(Icons.Rounded.TableChart,null); Spacer(Modifier.width(8.dp)); Text("Exporter en CSV")
+       }
+       OutlinedButton(onClick={shareExport(context,all,goal,false)},modifier=Modifier.fillMaxWidth()) {
+        Icon(Icons.Rounded.Description,null); Spacer(Modifier.width(8.dp)); Text("Exporter en TXT")
+       }
+       Text(all.size.toString()+" entrées · "+days.size+" journées · données stockées localement",color=Muted,fontSize=12.sp)
+      }
+     }
+    }
    }
   }
   item{Spacer(Modifier.height(20.dp));Text("Valeurs nutritionnelles indicatives. Les produits emballés proviennent des données Open Food Facts.",color=Muted,fontSize=10.sp)}
