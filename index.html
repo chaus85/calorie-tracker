@@ -95,7 +95,7 @@ const foods=[
 const $=id=>document.getElementById(id), todayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 let db={goal:2500,days:{}};let searchProducts=[];
 function load(){try{const old=JSON.parse(localStorage.getItem("calorie-tracker-v1")||"null");if(old){db.goal=old.goal||2500;if(old.date&&old.log)db.days[old.date]=old.log.map(x=>({...x,meal:x.meal||"Déjeuner",time:x.time||"12:00",p:x.p||0,c:x.c||0,f:x.f||0}));}const newer=JSON.parse(localStorage.getItem("calorie-tracker-v2")||"null");if(newer){db={...db,...newer,days:{...db.days,...(newer.days||{})}}}}catch(e){}}
-function save(){db.goal=Number($("goal").value)||2500;localStorage.setItem("calorie-tracker-v2",JSON.stringify(db));}
+function syncAndroidWidget(){try{if(window.AndroidBridge){const items=entries().map(x=>({name:x.name,kcal:x.kcal,p:x.p||0,c:x.c||0,f:x.f||0}));AndroidBridge.updateToday(JSON.stringify(items),Number(db.goal)||2500)}}catch(e){}}\nfunction save(){db.goal=Number($("goal").value)||2500;localStorage.setItem("calorie-tracker-v2",JSON.stringify(db));syncAndroidWidget();}
 function entries(date=todayKey()){return db.days[date]||[]}
 function setEntries(date,items){db.days[date]=items;save()}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -118,5 +118,5 @@ function exportCSV(){const cols=["date","meal","time","food","quantity","grams",
 function exportTXT(){const rows=allRows(),groups={};rows.forEach(x=>(groups[x.date]??=[]).push(x));let txt="CARNET ALIMENTAIRE\nObjectif quotidien : "+db.goal+" kcal\n\n";Object.keys(groups).sort().forEach(d=>{txt+=d+"\n";groups[d].forEach(x=>txt+=" - "+x.meal+" "+x.time+" : "+x.name+" ("+x.detail+", "+x.grams+" g) — "+x.kcal+" kcal\n");txt+="Total : "+Math.round(totals(groups[d]).k)+" kcal\n\n"});download("mon-carnet-alimentaire.txt","text/plain;charset=utf-8",txt)}
 $("todayLabel").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});$("time").value=new Date().toTimeString().slice(0,5);$("historyDate").value=todayKey();$("historyDate").max=todayKey();$("historyDate").onchange=renderHistory;
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)};$("food").onchange=updateUnits;$("add").onclick=addCommon;$("goal").onchange=()=>{save();render()};$("searchBtn").onclick=search;$("search").onkeydown=e=>{if(e.key==="Enter")search()};$("csv").onclick=exportCSV;$("txt").onclick=exportTXT;
-load();$("goal").value=db.goal; $("food").innerHTML=foods.map((f,i)=>'<option value="'+i+'">'+f.name+'</option>').join("");updateUnits();render();
+load();$("goal").value=db.goal; $("food").innerHTML=foods.map((f,i)=>'<option value="'+i+'">'+f.name+'</option>').join("");updateUnits();render();syncAndroidWidget();
 </script></body></html>
