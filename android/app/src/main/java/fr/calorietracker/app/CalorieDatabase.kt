@@ -17,6 +17,8 @@ data class AppSetting(@PrimaryKey val key:String,val value:Int)
 @Dao interface FoodDao {
  @Query("SELECT * FROM food_entries WHERE date=:date ORDER BY time DESC, id DESC") fun observeDay(date:String):Flow<List<FoodEntry>>
  @Query("SELECT * FROM food_entries ORDER BY date DESC, time DESC, id DESC") fun observeAll():Flow<List<FoodEntry>>
+ @Query("SELECT * FROM food_entries WHERE date=:date ORDER BY time DESC, id DESC") suspend fun getDayOnce(date:String):List<FoodEntry>
+ @Query("SELECT value FROM app_settings WHERE key='goal' LIMIT 1") suspend fun getGoalOnce():Int?
  @Insert suspend fun insert(entry:FoodEntry)
  @Delete suspend fun delete(entry:FoodEntry)
  @Query("SELECT value FROM app_settings WHERE key='goal' LIMIT 1") fun observeGoalValue():Flow<Int?>
