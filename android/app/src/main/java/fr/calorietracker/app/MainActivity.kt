@@ -33,7 +33,7 @@ class MainActivity:ComponentActivity(){
  private lateinit var db:CalorieDatabase
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);db=CalorieDatabase.get(this)
  window.statusBarColor=android.graphics.Color.rgb(16,21,16);window.navigationBarColor=android.graphics.Color.rgb(16,21,16)
- setContent { MaterialTheme(colorScheme=darkColorScheme(background=Ink,surface=Panel,primary=Lime,onPrimary=Ink,onBackground=Color(0xFFF4F7F1),onSurface=Color(0xFFF4F7F1),secondary=Color(0xFF83D8C2))){Tracker(db,{e->lifecycleScope.launch(Dispatchers.IO){db.foodDao().insert(e)}},{e->lifecycleScope.launch(Dispatchers.IO){db.foodDao().delete(e)}},{g->lifecycleScope.launch(Dispatchers.IO){db.foodDao().setGoal(g)}})} }
+ setContent { MaterialTheme(colorScheme=darkColorScheme(background=Ink,surface=Panel,primary=Lime,onPrimary=Ink,onBackground=Color(0xFFF4F7F1),onSurface=Color(0xFFF4F7F1),secondary=Color(0xFF83D8C2))){Tracker(db,{e->lifecycleScope.launch(Dispatchers.IO){db.foodDao().insert(e);CaloriesWidgetProvider.updateAll(this@MainActivity)}},{e->lifecycleScope.launch(Dispatchers.IO){db.foodDao().delete(e);CaloriesWidgetProvider.updateAll(this@MainActivity)}},{g->lifecycleScope.launch(Dispatchers.IO){db.foodDao().setGoal(g);CaloriesWidgetProvider.updateAll(this@MainActivity)}})} }
  }
 }
 @Composable private fun Tracker(db:CalorieDatabase,add:(FoodEntry)->Unit,remove:(FoodEntry)->Unit,setGoal:(Int)->Unit){
@@ -59,7 +59,7 @@ class MainActivity:ComponentActivity(){
  item{Spacer(Modifier.height(72.dp))}
  }
  }
- if(showAdd)AddDialog({showAdd=false},{n,g,k,p,c,f,m->add(FoodEntry(name=n,grams=g,kcal=k,protein=p,carbs=c,fat=f,meal=m,date=today));showAdd=false})
+ if(showAdd)AddDialog({showAdd=false},{n,g,k,p,c,f,m->add(FoodEntry(name=n,grams=g,kcal=k,protein=p,carbs=c,fat=f,meal=m,date=today,time=java.time.LocalTime.now().toString().take(5)));showAdd=false})
 }
 @Composable private fun Macro(title:String,value:Double,color:Color,modifier:Modifier){Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(17.dp)){Column(Modifier.padding(12.dp)){Text(title,color=Muted,fontSize=11.sp);Text("${value.toInt()} g",color=color,fontSize=19.sp,fontWeight=FontWeight.Bold)}}}
 @Composable private fun AddDialog(dismiss:()->Unit,save:(String,Double,Int,Double,Double,Double,String)->Unit){
