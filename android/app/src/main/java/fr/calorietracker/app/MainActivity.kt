@@ -16,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -241,11 +243,21 @@ class MainActivity:ComponentActivity(){
  if(kcal.isNaN())return
  var grams by remember(product){mutableStateOf(product.optDouble("serving_quantity",100.0).toInt().toString())}
  var meal by remember{mutableStateOf("Déjeuner")}
- Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(name,fontWeight=FontWeight.Bold);Text(brand+" · "+kcal.toInt()+" kcal / 100 g",color=Muted,fontSize=11.sp);Text("P "+n.optDouble("proteins_100g",0.0).toInt()+" g · G "+n.optDouble("carbohydrates_100g",0.0).toInt()+" g · L "+n.optDouble("fat_100g",0.0).toInt()+" g",color=Muted,fontSize=11.sp);OutlinedTextField(grams,{grams=it},modifier=Modifier.fillMaxWidth(),label={Text("Quantité en g")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number));Row(verticalAlignment=Alignment.CenterVertically){Text("Repas : "+meal,color=Muted,modifier=Modifier.weight(1f));Button(onClick={val g=grams.toDoubleOrNull()?:100.0;val factor=g/100;onAdd(FoodEntry(name=name,grams=g,kcal=(kcal*factor).toInt(),protein=n.optDouble("proteins_100g",0.0)*factor,carbs=n.optDouble("carbohydrates_100g",0.0)*factor,fat=n.optDouble("fat_100g",0.0)*factor,meal=meal,date=date,time=LocalTime.now().toString().take(5)))},colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("Ajouter")}};Row{Meals.forEach{FilterChip(selected=meal==it,onClick={meal=it},label={Text(it,fontSize=9.sp)})}}}}
+ val imageUrl=product.optString("image_front_small_url").ifBlank{product.optString("image_front_url").ifBlank{product.optString("image_url")}}
+ Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   if(imageUrl.isNotBlank()){AsyncImage(model=imageUrl,contentDescription="Photo de "+name,modifier=Modifier.size(88.dp).then(Modifier),contentScale=ContentScale.Crop)}
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){Text(name,fontWeight=FontWeight.Bold);if(brand.isNotBlank())Text(brand,color=Muted,fontSize=11.sp);Text(kcal.toInt().toString()+" kcal / 100 g",color=Lime,fontWeight=FontWeight.SemiBold,fontSize=12.sp)}
+  }
+  Text("P "+n.optDouble("proteins_100g",0.0).toInt()+" g · G "+n.optDouble("carbohydrates_100g",0.0).toInt()+" g · L "+n.optDouble("fat_100g",0.0).toInt()+" g",color=Muted,fontSize=11.sp)
+  OutlinedTextField(grams,{grams=it},modifier=Modifier.fillMaxWidth(),label={Text("Quantité en g")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+  Row(verticalAlignment=Alignment.CenterVertically){Text("Repas : "+meal,color=Muted,modifier=Modifier.weight(1f));Button(onClick={val g=grams.toDoubleOrNull()?:100.0;val factor=g/100;onAdd(FoodEntry(name=name,grams=g,kcal=(kcal*factor).toInt(),protein=n.optDouble("proteins_100g",0.0)*factor,carbs=n.optDouble("carbohydrates_100g",0.0)*factor,fat=n.optDouble("fat_100g",0.0)*factor,meal=meal,date=date,time=LocalTime.now().toString().take(5)))},colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Ink)){Text("Ajouter")}}
+  Row{Meals.forEach{FilterChip(selected=meal==it,onClick={meal=it},label={Text(it,fontSize=9.sp)})}}
+ }}
 }
 
 private suspend fun searchOpenFoodFacts(query:String):List<JSONObject> = withContext(Dispatchers.IO){
- val url=URL("https://world.openfoodfacts.org/cgi/search.pl?search_terms="+URLEncoder.encode(query,"UTF-8")+"&search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments,quantity,serving_quantity")
+ val url=URL("https://world.openfoodfacts.org/cgi/search.pl?search_terms="+URLEncoder.encode(query,"UTF-8")+"&search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments,quantity,serving_quantity,image_front_small_url,image_front_url,image_url")
  val connection=url.openConnection() as HttpURLConnection
  try{connection.connectTimeout=10000;connection.readTimeout=12000;connection.setRequestProperty("User-Agent","CalorieTrackerAndroid/2.0");val body=connection.inputStream.bufferedReader().use{it.readText()};val array=JSONObject(body).optJSONArray("products")?:JSONArray();(0 until array.length()).mapNotNull{array.optJSONObject(it)}.filter{it.optJSONObject("nutriments")?.has("energy-kcal_100g")==true}}finally{connection.disconnect()}
 }
