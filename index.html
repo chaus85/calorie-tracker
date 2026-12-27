@@ -95,7 +95,8 @@ const foods=[
 const $=id=>document.getElementById(id), todayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 let db={goal:2500,days:{}};let searchProducts=[];
 function load(){try{const old=JSON.parse(localStorage.getItem("calorie-tracker-v1")||"null");if(old){db.goal=old.goal||2500;if(old.date&&old.log)db.days[old.date]=old.log.map(x=>({...x,meal:x.meal||"Déjeuner",time:x.time||"12:00",p:x.p||0,c:x.c||0,f:x.f||0}));}const newer=JSON.parse(localStorage.getItem("calorie-tracker-v2")||"null");if(newer){db={...db,...newer,days:{...db.days,...(newer.days||{})}}}}catch(e){}}
-function syncAndroidWidget(){try{if(window.AndroidBridge){const items=entries().map(x=>({name:x.name,kcal:x.kcal,p:x.p||0,c:x.c||0,f:x.f||0}));AndroidBridge.updateToday(JSON.stringify(items),Number(db.goal)||2500)}}catch(e){}}\nfunction save(){db.goal=Number($("goal").value)||2500;localStorage.setItem("calorie-tracker-v2",JSON.stringify(db));syncAndroidWidget();}
+function syncAndroidWidget(){try{if(window.AndroidBridge){const items=entries().map(x=>({name:x.name,kcal:x.kcal,p:x.p||0,c:x.c||0,f:x.f||0}));AndroidBridge.updateToday(JSON.stringify(items),Number(db.goal)||2500)}}catch(e){}}
+function save(){db.goal=Number($("goal").value)||2500;localStorage.setItem("calorie-tracker-v2",JSON.stringify(db));syncAndroidWidget();}
 function entries(date=todayKey()){return db.days[date]||[]}
 function setEntries(date,items){db.days[date]=items;save()}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
