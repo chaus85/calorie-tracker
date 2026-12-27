@@ -1,54 +1,20 @@
 package fr.calorietracker.app;
-
-import android.app.Activity;
-import android.os.Bundle;
-import android.webkit.WebChromeClient;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.webkit.WebSettings;
-import android.view.View;
-import android.webkit.WebResourceRequest;
-
+import android.app.Activity; import android.appwidget.AppWidgetManager; import android.content.*; import android.os.Bundle; import android.graphics.Color; import android.graphics.Typeface; import android.view.View; import android.widget.*; import org.json.*; import java.text.SimpleDateFormat; import java.util.*;
 public class MainActivity extends Activity {
-    private WebView webView;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        );
-        webView = new WebView(this);
-        setContentView(webView);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return false;
-            }
-        });
-        webView.setWebChromeClient(new WebChromeClient());
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        } else {
-            webView.loadUrl("https://chaus85.github.io/calorie-tracker/");
-        }
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        webView.saveState(outState);
-        super.onSaveInstanceState(outState);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
-    }
+ SharedPreferences prefs; TextView calories,remaining,macros,entriesView; EditText name,grams,kcal,protein,carbs,fat,goal; Spinner meal;
+ String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
+ JSONArray entries(){try{return new JSONArray(prefs.getString("day_"+today(),"[]"));}catch(Exception e){return new JSONArray();}}
+ int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
+ TextView label(String s,int size,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.rgb(242,247,239));if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
+ EditText input(String hint,String value,int type){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setText(value);e.setTextColor(Color.WHITE);e.setHintTextColor(Color.LTGRAY);e.setInputType(type);return e;}
+ void space(LinearLayout l,int h){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
+ void section(LinearLayout l,String s){TextView t=label(s,19,true);t.setTextColor(Color.rgb(166,237,112));l.addView(t);space(l,6);}
+ double val(EditText e,double d){try{return Double.parseDouble(e.getText().toString().replace(',','.'));}catch(Exception x){return d;}}
+ void updateWidgets(){AppWidgetManager m=AppWidgetManager.getInstance(this);int[] ids=m.getAppWidgetIds(new ComponentName(this,CaloriesWidgetProvider.class));CaloriesWidgetProvider.updateAll(this,m,ids);}
+ void refresh(){JSONArray a=entries();double k=0,p=0,c=0,f=0;StringBuilder b=new StringBuilder();for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o==null)continue;k+=o.optDouble("kcal");p+=o.optDouble("p");c+=o.optDouble("c");f+=o.optDouble("f");b.append("• ").append(o.optString("name")).append(" — ").append(Math.round(o.optDouble("kcal"))).append(" kcal\n");}int g=prefs.getInt("goal",2500);calories.setText(Math.round(k)+" kcal");remaining.setText(Math.round(g-k)+" kcal restantes sur "+g);macros.setText("Protéines "+Math.round(p)+" g  •  Glucides "+Math.round(c)+" g  •  Lipides "+Math.round(f)+" g");entriesView.setText(b.length()==0?"Aucun aliment aujourd'hui.":b.toString());updateWidgets();}
+ void add(){String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Indique un aliment");return;}try{JSONObject o=new JSONObject();o.put("name",n);o.put("grams",val(grams,100));o.put("kcal",val(kcal,0));o.put("p",val(protein,0));o.put("c",val(carbs,0));o.put("f",val(fat,0));o.put("meal",meal.getSelectedItem().toString());JSONArray a=entries();a.put(o);prefs.edit().putString("day_"+today(),a.toString()).apply();name.setText("");kcal.setText("");protein.setText("");carbs.setText("");fat.setText("");refresh();Toast.makeText(this,"Aliment ajouté",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,"Erreur d'enregistrement",Toast.LENGTH_SHORT).show();}}
+ @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("calorie_tracker_native",MODE_PRIVATE);getWindow().setStatusBarColor(Color.rgb(16,21,16));getWindow().setNavigationBarColor(Color.rgb(16,21,16));ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(Color.rgb(16,21,16));LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(18),dp(18),dp(28));scroll.addView(root);setContentView(scroll);
+ TextView brand=label("NUTRI / DAILY",12,true);brand.setTextColor(Color.rgb(166,237,112));root.addView(brand);space(root,8);root.addView(label("Ton carnet alimentaire",27,true));root.addView(label(new SimpleDateFormat("EEEE d MMMM",Locale.FRANCE).format(new Date()),14,false));space(root,20);section(root,"Aujourd'hui");calories=label("0 kcal",38,true);root.addView(calories);remaining=label("",15,false);root.addView(remaining);space(root,8);macros=label("",14,false);root.addView(macros);space(root,20);section(root,"Ajouter un aliment");
+ name=input("Nom de l'aliment","",android.text.InputType.TYPE_CLASS_TEXT);root.addView(name);grams=input("Quantité en grammes","100",android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);root.addView(grams);kcal=input("Calories (kcal)","",android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);root.addView(kcal);protein=input("Protéines (g)","",android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);root.addView(protein);carbs=input("Glucides (g)","",android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);root.addView(carbs);fat=input("Lipides (g)","",android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);root.addView(fat);meal=new Spinner(this);meal.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Petit-déjeuner","Déjeuner","Collation","Dîner"}));root.addView(meal);Button add=new Button(this);add.setText("Ajouter au journal");add.setOnClickListener(v->add());root.addView(add);
+ space(root,18);section(root,"Objectif quotidien");goal=input("Calories par jour",String.valueOf(prefs.getInt("goal",2500)),android.text.InputType.TYPE_CLASS_NUMBER);root.addView(goal);Button save=new Button(this);save.setText("Enregistrer l'objectif");save.setOnClickListener(v->{int g=(int)val(goal,2500);if(g>=500&&g<=15000){prefs.edit().putInt("goal",g).apply();refresh();}});root.addView(save);space(root,18);section(root,"Journal du jour");entriesView=label("",15,false);root.addView(entriesView);space(root,24);refresh();}
 }
