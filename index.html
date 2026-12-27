@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101510"><title>Calorie Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#101510;--panel:#19221b;--panel2:#202c22;--muted:#a2b1a3;--text:#f2f7ef;--green:#a6ed70;--line:#344337;--orange:#ffc16b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#2b3d2c 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(760px,100%);margin:auto;padding:26px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{font-size:13px;letter-spacing:.15em;color:var(--green);font-weight:800}.date{color:var(--muted);font-size:13px}
+h1{font-size:28px;letter-spacing:-.04em;margin:4px 0}.sub{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#1d291f,#172019);border:1px solid var(--line);border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 12px 35px #0002}
+.hero{display:grid;grid-template-columns: minmax(0,1fr) 190px;gap:12px;align-items:center}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.big{font-size:42px;font-weight:850;letter-spacing:-.06em;line-height:1.1;margin:8px 0}.big small{font-size:15px;color:var(--muted);font-weight:600;letter-spacing:0}.remaining{color:var(--green);font-weight:700}.ring{width:178px;height:178px;position:relative;margin:auto}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:11}.track{stroke:#344337}.progress{stroke:var(--green);stroke-linecap:round;stroke-dasharray:326.73;stroke-dashoffset:326.73;transition:stroke-dashoffset .35s}.ringcenter{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ringcenter b{font-size:29px;letter-spacing:-.05em}.ringcenter span{font-size:11px;color:var(--muted)}
+.goalrow{display:flex;align-items:center;gap:10px;margin-top:18px}.goalrow label{color:var(--muted);font-size:13px}.goalrow input{width:105px}
+input,select{background:#101811;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:11px 12px;font:inherit;min-width:0;width:100%;outline:none}input:focus,select:focus{border-color:var(--green)}
+button{border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:#14200f;font-weight:800;font:inherit;cursor:pointer}button:active{transform:scale(.98)}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.small{padding:7px 10px;font-size:12px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;margin:25px 2px 12px}.sectionhead h2{font-size:18px;margin:0}.sectionhead span{font-size:12px;color:var(--muted)}
+.addgrid{display:grid;grid-template-columns:1fr 105px 112px auto;gap:8px;align-items:center}.addgrid .wide{grid-column:1/-1}
+.foodlist{display:grid;gap:8px}.food{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;background:#121a14;border:1px solid #2c392e;border-radius:14px;padding:12px}.food b{display:block;font-size:14px}.food small{color:var(--muted)}.kcal{font-weight:800;white-space:nowrap}.remove{background:transparent;color:#aab8aa;padding:5px 8px;font-size:18px}
+.searchrow{display:grid;grid-template-columns:1fr auto;gap:8px}.hint{font-size:12px;color:var(--muted);margin:9px 0 0}.results{display:grid;gap:8px;margin-top:12px}.result{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;background:#121a14;border:1px solid var(--line);border-radius:12px}.result small{display:block;color:var(--muted)}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}.footer{font-size:11px;color:var(--muted);text-align:center;margin-top:25px}
+@media(max-width:520px){main{padding:20px 14px 40px}.hero{grid-template-columns:1fr 145px}.ring{width:140px;height:140px}.big{font-size:36px}.addgrid{grid-template-columns:1fr 1fr}.addgrid button{grid-column:1/-1}.food{grid-template-columns:1fr auto auto}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">● NUTRI / DAILY</div><div class="date" id="today"></div></header>
+<h1>Ton suivi calories</h1><p class="sub">Simplement, un repas après l'autre.</p>
+<section class="panel">
+ <div class="hero"><div><div class="eyebrow">Consommé aujourd'hui</div><div class="big"><span id="total">0</span> <small>kcal</small></div><div class="remaining" id="remaining">2 500 kcal restantes</div>
+ <div class="goalrow"><label for="goal">Objectif</label><input id="goal" type="number" min="1" max="15000" step="50" value="2500"><label>kcal / jour</label></div></div>
+ <div class="ring"><svg viewBox="0 0 120 120" aria-label="Progression calorique"><circle class="track" cx="60" cy="60" r="52"/><circle class="progress" id="arc" cx="60" cy="60" r="52"/></svg><div class="ringcenter"><b id="percent">0%</b><span>DE L’OBJECTIF</span></div></div></div>
+</section>
+<div class="sectionhead"><h2>Ajouter un aliment</h2><span>Portions adaptées</span></div>
+<section class="panel">
+ <div class="addgrid"><select id="food"></select><input id="qty" type="number" min=".1" step=".1" value="1" aria-label="Quantité"><select id="unit" aria-label="Unité"></select><button id="add">Ajouter</button></div>
+ <p class="hint" id="portionHint">Choisis un aliment et sa quantité. Les cuillères, tranches et pots sont convertis en grammes.</p>
+</section>
+<div class="sectionhead"><h2>Journal du jour</h2><button class="secondary small" id="clear">Tout effacer</button></div>
+<section class="panel"><div class="foodlist" id="log"><div class="empty">Rien pour le moment. Ajoute ton premier aliment !</div></div></section>
+<div class="sectionhead"><h2>Rechercher un produit</h2><span>Open Food Facts</span></div>
+<section class="panel"><div class="searchrow"><input id="search" placeholder="Ex. fromage blanc, céréales…"><button id="searchBtn">Rechercher</button></div><p class="hint">Recherche dans la base de produits alimentaires. Les valeurs sont celles indiquées sur la fiche du produit.</p><div class="results" id="results"></div></section>
+<p class="footer">Valeurs nutritionnelles indicatives pour les aliments génériques. Pèse tes portions lorsque c'est possible. Les données des produits emballés proviennent d'Open Food Facts.</p>
+</main>
+<script>
+const foods=[
+{name:"Œuf",k:143,units:[["unité",60],["g",1],["2 unités",120]]},
+{name:"Pâtes (cuites)",k:158,units:[["g",1],["portion",200],["assiette",250]]},
+{name:"Pâtes (crues)",k: pasta=371,units:[["g",1],["portion",80],["portion généreuse",100]]},
+{name:"Riz (cuit)",k:130,units:[["g",1],["portion",150],["bol",200]]},
+{name:"Riz (cru)",k:360,units:[["g",1],["portion",75],["portion généreuse",100]]},
+{name:"Lait demi-écrémé",k:46,units:[["ml",1],["verre",200],["bol",250]]},
+{name:"Beurre de cacahuète",k:588,units:[["g",1],["cuillère à café",5],["cuillère à soupe",15],["cuillère bombée",20]]},
+{name:"Viande hachée (15% MG)",k: ceb=215,units:[["g",1],["portion",125],["steak",125]]},
+{name:"Beurre",k:744,units:[["g",1],["noisette",10],["cuillère à soupe",15]]},
+{name:"Banane",k:89,units:[["g",1],["petite",100],["moyenne",120],["grande",150]]},
+{name:"Pain",k:265,units:[["g",1],["tranche",30],["grande tranche",40]]},
+{name:"Yaourt nature",k:61,units:[["g",1],["pot",125],["grand pot",150]]},
+{name:"Yaourt grec",k:120,units:[["g",1],["pot",150],["bol",200]]},
+{name:"Fromage blanc (3% MG)",k:75,units:[["g",1],["portion",150],["bol",200]]},
+{name:"Flocons d’avoine",k:372,units:[["g",1],["cuillère à soupe",10],["bol",50]]},
+{name:"Pomme",k:52,units:[["g",1],["petite",120],["moyenne",150],["grande",180]]},
+{name:"Amandes",k:579,units:[["g",1],["poignée",30],["cuillère à soupe",10]]},
+{name:"Huile d’olive",k:884,units:[["g",1],["cuillère à café",5],["cuillère à soupe",10]]},
+{name:"Poulet (cuit)",k:165,units:[["g",1],["portion",150],["escalope",120]]},
+{name:"Pomme de terre (cuite)",k:87,units:[["g",1],["moyenne",170],["portion",200]]},
+{name:"Emmental",k:380,units:[["g",1],["tranche",25],["portion",30]]},
+{name:"Lentilles (cuites)",k:116,units:[["g",1],["portion",150],["bol",200]]}
+];
+const $=id=>document.getElementById(id);let log=[];
+const today=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$('today').textContent=today;
+const dateKey=new Date().toLocaleDateString('en-CA');
+function load(){try{const s=JSON.parse(localStorage.getItem('calorie-tracker-v1')||'{}');$('goal').value=s.goal||2500;log=s.date===dateKey?(s.log||[]):[]}catch(e){log=[]}}
+function save(){localStorage.setItem('calorie-tracker-v1',JSON.stringify({goal:+$('goal').value||2500,date:dateKey,log}))}
+function fillFoods(){ $('food').innerHTML=foods.map((f,i)=>'<option value="'+i+'">'+f.name+'</option>').join('');updateUnits()}
+function updateUnits(){const f=foods[+$('food').value];$('unit').innerHTML=f.units.map((u,i)=>'<option value="'+i+'">'+u[0]+'</option>').join('');$('portionHint').textContent=f.k+' kcal / 100 g · '+f.units.map(u=>u[0]+' ≈ '+u[1]+' g').join(' · ')}
+function addItem(item){log.push(item);save();render()}
+function addSelected(){const f=foods[+$('food').value],u=f.units[+$('unit').value],q=Math.max(.1,+$('qty').value||1),grams=q*u[1],kcal=Math.round(f.k*grams/100);addItem({name:f.name,detail:q+' '+u[0],grams:Math.round(grams),kcal})}
+function render(){const total=log.reduce((a,x)=>a+x.kcal,0),goal=Math.max(1,+$('goal').value||2500),pct=Math.round(total/goal*100),remaining=goal-total;$('total').textContent=total.toLocaleString('fr-FR');$('remaining').textContent=remaining>=0?remaining.toLocaleString('fr-FR')+' kcal restantes':Math.abs(remaining).toLocaleString('fr-FR')+' kcal au-dessus de l’objectif';$('percent').textContent=pct+'%';$('arc').style.strokeDashoffset=326.73*(1-Math.min(total/goal,1));$('arc').style.stroke=pct>100?'#ffc16b':'#a6ed70';
+$('log').innerHTML=log.length?log.map((x,i)=>'<div class="food"><div><b>'+escapeHtml(x.name)+'</b><small>'+escapeHtml(x.detail)+' · '+x.grams+' g</small></div><div class="kcal">'+x.kcal+' kcal</div><button class="remove" data-i="'+i+'" aria-label="Supprimer">×</button></div>').join(''):'<div class="empty">Rien pour le moment. Ajoute ton premier aliment !</div>';
+document.querySelectorAll('.remove').forEach(b=>b.onclick=()=>{log.splice(+b.dataset.i,1);save();render()})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('food').onchange=updateUnits;$('add').onclick=addSelected;$('goal').oninput=()=>{save();render()};$('clear').onclick=()=>{if(confirm('Effacer tous les aliments de la journée ?')){log=[];save();render()}};
+async function search(){const q=$('search').value.trim();if(!q)return;$('results').innerHTML='<div class="hint">Recherche en cours…</div>';$('searchBtn').disabled=true;try{const url='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,quantity';const res=await fetch(url);if(!res.ok)throw Error('Erreur réseau');const data=await res.json();const products=(data.products||[]).filter(p=>p.product_name&&Number.isFinite(Number(p.nutriments?.['energy-kcal_100g'])));$('results').innerHTML=products.length?products.map((p,i)=>{const kcal=Math.round(Number(p.nutriments['energy-kcal_100g']));return '<div class="result"><div><b>'+escapeHtml(p.product_name)+'</b><small>'+escapeHtml(p.brands||'')+' · '+kcal+' kcal / 100 g</small></div><button class="small" data-product="'+i+'">Ajouter 100 g</button></div>'}).join(''):'<div class="empty">Aucun résultat avec calories disponibles. Essaie un autre nom.</div>';document.querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>{const p=products[+b.dataset.product],kcal=Math.round(Number(p.nutriments['energy-kcal_100g']));addItem({name:p.product_name,detail:'100 g · '+(p.brands||'Open Food Facts'),grams:100,kcal})})}catch(e){$('results').innerHTML='<div class="empty">Recherche indisponible pour le moment. Vérifie ta connexion et réessaie.</div>'}finally{$('searchBtn').disabled=false}}
+$('searchBtn').onclick=search;$('search').onkeydown=e=>{if(e.key==='Enter')search()};
+load();fillFoods();render();
+</script></body></html>
