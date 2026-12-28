@@ -1,10 +1,13 @@
 package fr.calorietracker.app
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +58,21 @@ class MainActivity:ComponentActivity(){
    {e->lifecycleScope.launch(Dispatchers.IO){db.foodDao().delete(e);CaloriesWidgetProvider.updateAll(this@MainActivity)}},
    {g->lifecycleScope.launch(Dispatchers.IO){db.foodDao().setGoal(g);CaloriesWidgetProvider.updateAll(this@MainActivity)}}
   )} }
+ }
+}
+
+@Composable private fun ProductPhoto(url:String,name:String){
+ val bitmap by produceState<Bitmap?>(initialValue=null,key1=url){
+  value=withContext(Dispatchers.IO){
+   try { URL(url).openStream().use { BitmapFactory.decodeStream(it) } } catch (_:Exception) { null }
+  }
+ }
+ if(bitmap!=null){
+  Image(bitmap=bitmap!!.asImageBitmap(),contentDescription="Photo de "+name,modifier=Modifier.size(88.dp),contentScale=ContentScale.Crop)
+ }else{
+  Surface(modifier=Modifier.size(88.dp),shape=RoundedCornerShape(12.dp),color=Color(0xFF29352B)){
+   Box(contentAlignment=Alignment.Center){Icon(Icons.Rounded.Restaurant,contentDescription=null,tint=Muted)}
+  }
  }
 }
 
@@ -246,7 +264,7 @@ class MainActivity:ComponentActivity(){
  val imageUrl=product.optString("image_front_small_url").ifBlank{product.optString("image_front_url").ifBlank{product.optString("image_url")}}
  Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   if(imageUrl.isNotBlank()){AsyncImage(model=imageUrl,contentDescription="Photo de "+name,modifier=Modifier.size(88.dp).then(Modifier),contentScale=ContentScale.Crop)}
+   if(imageUrl.isNotBlank()){ProductPhoto(imageUrl,name)}
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){Text(name,fontWeight=FontWeight.Bold);if(brand.isNotBlank())Text(brand,color=Muted,fontSize=11.sp);Text(kcal.toInt().toString()+" kcal / 100 g",color=Lime,fontWeight=FontWeight.SemiBold,fontSize=12.sp)}
   }
   Text("P "+n.optDouble("proteins_100g",0.0).toInt()+" g · G "+n.optDouble("carbohydrates_100g",0.0).toInt()+" g · L "+n.optDouble("fat_100g",0.0).toInt()+" g",color=Muted,fontSize=11.sp)
